@@ -1,0 +1,26 @@
+[
+  {
+    "id": "content",
+    "name": "内容增强"
+  },
+  {
+    "id": "playback",
+    "name": "播放增强"
+  },
+  {
+    "id": "interface",
+    "name": "界面"
+  },
+  {
+    "id": "tools",
+    "name": "工具"
+  },
+  {
+    "id": "entertainment",
+    "name": "娱乐"
+  },
+  {
+    "id": "other",
+    "name": "其他"
+  }
+]

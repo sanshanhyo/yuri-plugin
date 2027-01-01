@@ -1,0 +1,88 @@
+name: Validate workshop
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate registry and pinned sources without executing plugins
+        env:
+          PREVIOUS: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, subprocess
+          from jsonschema import Draft7Validator
+
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit(reason)
+
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+
+          def read(path):
+              data = Path(path).read_bytes()
+              require(len(data) <= 1048576, 'Catalog exceeds 1 MiB')
+              return json.loads(data.decode('utf-8'))
+
+          schema = read('schemas/index.schema.json')
+          Draft7Validator.check_schema(schema)
+          index = read('registry/index.json')
+          Draft7Validator(schema).validate(index)
+          for section in ('categories', 'featured'):
+              require(index[section] == read('registry/' + section + '.json'), 'Stale index: ' + section)
+
+          def keyed(rows):
+              result = {row['id']: row for row in rows}
+              require(len({name.lower() for name in result}) == len(rows), 'Duplicate id')
+              return result
+
+          categories = keyed(index['categories'])
+          plugins = keyed(index['plugins'])
+          require(set(index['featured']) <= plugins.keys(), 'Unknown featured plugin')
+          previous = os.getenv('PREVIOUS')
+          if previous and previous.strip('0'):
+              old = json.loads(git('show', previous + ':registry/index.json'))
+              require(old == index or index['revision'] > old['revision'], 'Increase the registry revision')
+              require(set(old['revoked']) <= set(index['revoked']), 'Revocation list must be append-only')
+              for entry in old['plugins']:
+                  new = plugins.get(entry['id'])
+                  if new is None:
+                      require(entry['sha256'] in index['revoked'], 'Revoke removed versions')
+                  elif entry['version'] == new['version']:
+                      for key in ('commit', 'path', 'sha256', 'permissions', 'minSdk', 'platforms'):
+                          require(entry[key] == new[key], 'New code or permissions require a version bump')
+                  else:
+                      require(tuple(map(int, new['version'].split('.'))) > tuple(map(int, entry['version'].split('.'))), 'Downgrade rejected')
+
+          for identifier, entry in plugins.items():
+              require(entry['category'] in categories, 'Unknown category')
+              require(entry['sha256'] not in index['revoked'], 'Revoked source')
+              path = 'plugins/' + identifier + '/' + entry['version'] + '/main.lua'
+              require(path == entry['path'], 'Noncanonical source path')
+              commit = entry['commit']
+              git('merge-base', '--is-ancestor', commit, 'HEAD')
+              require(git('ls-tree', commit, '--', path).startswith(b'100644 blob '), 'Expected reviewed regular file')
+              ref = commit + ':' + path
+              require(0 < int(git('cat-file', '-s', ref)) <= 65536, 'Source size outside limits')
+              source = git('cat-file', 'blob', ref)
+              source.decode('utf-8')
+              require(hashlib.sha256(source).hexdigest() == entry['sha256'], 'Source digest mismatch')
+              require(git('show', 'HEAD:' + path) == source, 'Pinned source modified')
+          print('Validated', len(plugins), 'plugin(s), revision', index['revision'])
+          PY
