@@ -57,8 +57,9 @@ jobs:
           require(set(index['featured']) <= plugins.keys(), 'Unknown featured plugin')
           previous = os.getenv('PREVIOUS')
           if previous and previous.strip('0'):
-              old = json.loads(git('show', previous + ':registry/index.json'))
-              require(old == index or index['revision'] > old['revision'], 'Increase the registry revision')
+              old_bytes = git('show', previous + ':registry/index.json')
+              old = json.loads(old_bytes)
+              require(old_bytes == Path('registry/index.json').read_bytes() or index['revision'] > old['revision'], 'Increase the registry revision')
               require(set(old['revoked']) <= set(index['revoked']), 'Revocation list must be append-only')
               for entry in old['plugins']:
                   new = plugins.get(entry['id'])
