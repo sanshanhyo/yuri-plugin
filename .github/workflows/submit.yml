@@ -1,0 +1,145 @@
+name: Yuri workshop submissions
+on:
+  issues:
+    types: [opened, edited, reopened]
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Offline review checks without model usage
+        run: |
+          bash scripts/setup.sh
+          python3 scripts/workshop.py probe
+          python3 scripts/verify_registry.py
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+
+  review:
+    if: >-
+      github.repository == 'sanshanhyo/yuri-plugin' &&
+      ((github.event_name == 'issues' && startsWith(github.event.issue.title, '[Yuri]') &&
+      (github.event.action != 'edited' || github.event.changes.body != null) &&
+      github.event.issue.user.id == github.event.sender.id) ||
+      (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.id != github.event.repository.id &&
+      github.event.pull_request.user.id == github.event.sender.id))
+    concurrency:
+      group: intake-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+      pull-requests: read
+    outputs:
+      digest: ${{ steps.source.outputs.digest }}
+      outcome: ${{ steps.verdict.outputs.outcome }}
+      decision: ${{ steps.verdict.outputs.decision }}
+      note: ${{ steps.verdict.outputs.note }}
+    steps:
+      # Only trusted files on main are checked out. PR data is read with git cat-file.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read the current submission and enforce review limits
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/intake.py review
+      - name: Install trusted, pinned validation tools
+        if: steps.source.outputs.budget == 'ok'
+        run: |
+          bash scripts/setup.sh
+      - name: Validate statically before requesting one tool-free Copilot decision
+        id: verdict
+        if: steps.source.outputs.budget == 'ok'
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          AUTHOR: ${{ steps.source.outputs.author }}
+          OWNER: ${{ steps.source.outputs.owner }}
+        run: |
+          if [[ -n "$COPILOT_GITHUB_TOKEN" ]]; then
+            env -u COPILOT_GITHUB_TOKEN bash scripts/install_cli.sh
+          fi
+          rc=0
+          python3 scripts/workshop.py prepare --source "$RUNNER_TEMP/submission.lua" \
+            --author "$AUTHOR" --owner "$OWNER" --review "$RUNNER_TEMP/review.json" \
+            --feedback "$RUNNER_TEMP/feedback" || rc=$?
+          case "$rc" in
+            0)
+              test -s "$RUNNER_TEMP/review.json"
+              echo "decision=$(base64 -w0 "$RUNNER_TEMP/review.json")" >> "$GITHUB_OUTPUT"
+              echo 'outcome=approved' >> "$GITHUB_OUTPUT" ;;
+            1) echo 'outcome=invalid' >> "$GITHUB_OUTPUT" ;;
+            *) echo 'outcome=pending' >> "$GITHUB_OUTPUT" ;;
+          esac
+          if test -s "$RUNNER_TEMP/feedback"; then
+            echo "note=$(base64 -w0 "$RUNNER_TEMP/feedback")" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    needs: review
+    if: needs.review.outputs.outcome == 'approved' && needs.review.outputs.decision != ''
+    concurrency:
+      group: yuri-workshop-write
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      checks: write
+      pull-requests: write
+      issues: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/setup.sh
+      - name: Recheck submission, owner and digest, validate generated commits and merge exact SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_DIGEST: ${{ needs.review.outputs.digest }}
+          DECISION: ${{ needs.review.outputs.decision }}
+        run: |
+          python3 scripts/intake.py intake
+          python3 scripts/intake.py publish
+
+  feedback:
+    needs: [review, publish]
+    if: always() && !cancelled() && needs.review.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Report the result without source, provider text or secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ needs.publish.result == 'success' && 'published' || needs.review.outputs.outcome || 'pending' }}
+          NOTE: ${{ needs.review.outputs.note }}
+        run: python3 scripts/intake.py reply

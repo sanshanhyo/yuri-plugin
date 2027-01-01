@@ -1,0 +1,482 @@
+{
+  "api": 1,
+  "minSdk": "1.0.0",
+  "lua": "5.5.1",
+  "hooks": {
+    "event": [],
+    "result": [],
+    "content": [
+      "content.read"
+    ],
+    "card": [
+      "video.read"
+    ],
+    "filter": [
+      "video.read"
+    ],
+    "player": [
+      "video.read",
+      "player.control"
+    ],
+    "button": [
+      "video.read",
+      "player.control"
+    ],
+    "widget": [],
+    "page": [],
+    "action": [],
+    "progress": [
+      "video.read"
+    ],
+    "playerMenu": [
+      "video.read",
+      "player.control"
+    ],
+    "videoMenu": [
+      "video.read"
+    ],
+    "commentMenu": [
+      "comment.read"
+    ],
+    "comments": [
+      "comment.read"
+    ],
+    "danmaku": [
+      "danmaku.read"
+    ],
+    "subtitle": [
+      "subtitle.read"
+    ],
+    "timer": [
+      "timer.run"
+    ]
+  },
+  "fields": [
+    "id",
+    "title",
+    "author",
+    "cover",
+    "images",
+    "owner",
+    "createdAt",
+    "publishedAt",
+    "bvid",
+    "cid",
+    "type",
+    "source",
+    "text",
+    "category",
+    "tags",
+    "stats",
+    "updatedAt",
+    "viewedAt",
+    "favoritedAt",
+    "rank",
+    "duration",
+    "progress",
+    "progressMs",
+    "startMs",
+    "endMs",
+    "mode",
+    "color",
+    "language",
+    "parent",
+    "resource",
+    "parentId",
+    "rootId",
+    "resourceId",
+    "resourceType",
+    "isPinned"
+  ],
+  "sources": {
+    "recommend": [
+      [
+        "content.read",
+        "video.read"
+      ],
+      [
+        "video"
+      ]
+    ],
+    "search": [
+      [
+        "content.read",
+        "video.read"
+      ],
+      [
+        "video",
+        "uploader"
+      ]
+    ],
+    "popular": [
+      [
+        "content.read",
+        "video.read"
+      ],
+      [
+        "video"
+      ]
+    ],
+    "rank": [
+      [
+        "content.read",
+        "video.read"
+      ],
+      [
+        "video"
+      ]
+    ],
+    "zone": [
+      [
+        "content.read",
+        "video.read"
+      ],
+      [
+        "video"
+      ]
+    ],
+    "space": [
+      [
+        "content.read",
+        "video.read"
+      ],
+      [
+        "video"
+      ]
+    ],
+    "related": [
+      [
+        "content.read",
+        "video.read"
+      ],
+      [
+        "video"
+      ]
+    ],
+    "comments": [
+      [
+        "content.read",
+        "comment.read"
+      ],
+      [
+        "comment"
+      ]
+    ],
+    "replies": [
+      [
+        "content.read",
+        "comment.read"
+      ],
+      [
+        "comment"
+      ]
+    ],
+    "danmaku": [
+      [
+        "content.read",
+        "danmaku.read"
+      ],
+      [
+        "danmaku"
+      ]
+    ],
+    "subtitle": [
+      [
+        "content.read",
+        "subtitle.read"
+      ],
+      [
+        "subtitle"
+      ]
+    ],
+    "dynamics": [
+      [
+        "content.read",
+        "dynamics.read"
+      ],
+      [
+        "dynamic"
+      ]
+    ],
+    "live": [
+      [
+        "content.read",
+        "live.read"
+      ],
+      [
+        "live"
+      ]
+    ],
+    "history": [
+      [
+        "content.read",
+        "history.read"
+      ],
+      [
+        "video",
+        "article",
+        "live"
+      ]
+    ],
+    "favorites": [
+      [
+        "content.read",
+        "favorites.read"
+      ],
+      [
+        "video"
+      ]
+    ],
+    "watchLater": [
+      [
+        "content.read",
+        "watchLater.read"
+      ],
+      [
+        "video"
+      ]
+    ],
+    "following": [
+      [
+        "content.read",
+        "following.read"
+      ],
+      [
+        "user",
+        "live"
+      ]
+    ]
+  },
+  "externalExclusive": [
+    "dynamics.read",
+    "history.read",
+    "favorites.read",
+    "watchLater.read",
+    "following.read",
+    "file.choose",
+    "media.pick",
+    "media.frame",
+    "media.audio",
+    "media.local"
+  ],
+  "events": {
+    "app.ready": [],
+    "app.pause": [],
+    "app.resume": [],
+    "account.changed": [],
+    "theme.changed": [],
+    "window.changed": [],
+    "page.open": [
+      "page.observe"
+    ],
+    "page.close": [
+      "page.observe"
+    ],
+    "player.open": [
+      "video.read"
+    ],
+    "player.play": [
+      "video.read"
+    ],
+    "player.pause": [
+      "video.read"
+    ],
+    "player.completed": [
+      "video.read"
+    ],
+    "player.seek": [
+      "video.read"
+    ],
+    "player.speedChanged": [
+      "video.read"
+    ],
+    "player.fullscreenChanged": [
+      "video.read"
+    ],
+    "message.received": [
+      "message.receive"
+    ],
+    "task.due": [
+      "timer.run"
+    ]
+  },
+  "methods": {
+    "host.capabilities": [],
+    "host.inspect": [],
+    "task.after": [
+      "timer.run"
+    ],
+    "task.cancel": [
+      "timer.run"
+    ],
+    "task.list": [
+      "timer.run"
+    ],
+    "object.types": [],
+    "object.resolve": [
+      "data.read"
+    ],
+    "data.search": [
+      "data.read",
+      "video.read",
+      "data.search"
+    ],
+    "data.query": [
+      "data.read"
+    ],
+    "data.batch": [
+      "data.read"
+    ],
+    "data.analyze": [],
+    "storage.get": [
+      "storage.write"
+    ],
+    "storage.put": [
+      "storage.write"
+    ],
+    "storage.remove": [
+      "storage.write"
+    ],
+    "storage.clear": [
+      "storage.write"
+    ],
+    "storage.query": [
+      "storage.write"
+    ],
+    "storage.collections": [
+      "storage.write"
+    ],
+    "storage.index": [
+      "storage.write"
+    ],
+    "storage.dropIndex": [
+      "storage.write"
+    ],
+    "storage.insert": [
+      "storage.write"
+    ],
+    "storage.update": [
+      "storage.write"
+    ],
+    "storage.delete": [
+      "storage.write"
+    ],
+    "storage.transaction": [
+      "storage.write"
+    ],
+    "cache.get": [
+      "storage.write"
+    ],
+    "cache.put": [
+      "storage.write"
+    ],
+    "cache.remove": [
+      "storage.write"
+    ],
+    "cache.clear": [
+      "storage.write"
+    ],
+    "file.open": [
+      "file.choose"
+    ],
+    "file.save": [
+      "file.export"
+    ],
+    "media.waveform": [
+      "media.audio",
+      "media.pick"
+    ],
+    "media.analyze": [
+      "media.read",
+      "media.analyze"
+    ],
+    "media.fetch": [
+      "media.read",
+      "media.analyze",
+      "media.fetch"
+    ],
+    "media.pick": [
+      "media.pick",
+      "media.analyze"
+    ],
+    "media.pixels": [
+      "media.read",
+      "media.analyze"
+    ],
+    "media.similarity": [],
+    "compute.stats": [],
+    "compute.text": [],
+    "compute.similarity": [],
+    "compute.time": [],
+    "compute.color": [],
+    "compute.codec": [],
+    "compute.matrix": [],
+    "theme.snapshot": [],
+    "window.snapshot": [],
+    "ui.open": [
+      "ui.navigate"
+    ],
+    "ui.notify": [
+      "ui.notify"
+    ],
+    "player.snapshot": [
+      "video.read"
+    ],
+    "player.media": [
+      "video.read"
+    ],
+    "player.frame": [
+      "video.read",
+      "media.frame",
+      "media.read",
+      "media.analyze"
+    ],
+    "player.audio": [
+      "video.read",
+      "media.audio",
+      "media.local"
+    ],
+    "player.play": [
+      "video.read",
+      "player.control"
+    ],
+    "player.pause": [
+      "video.read",
+      "player.control"
+    ],
+    "player.speed": [
+      "video.read",
+      "player.control"
+    ],
+    "player.seek": [
+      "video.read",
+      "player.control"
+    ],
+    "player.loop": [
+      "video.read",
+      "player.control"
+    ],
+    "service.readJson": [
+      "service.read"
+    ],
+    "service.bind": [
+      "service.read",
+      "service.bind"
+    ],
+    "service.bindings": [
+      "service.read",
+      "service.bind"
+    ],
+    "service.readBound": [
+      "service.read",
+      "service.bind"
+    ],
+    "service.revoke": [
+      "service.read",
+      "service.bind"
+    ],
+    "message.share": [
+      "message.send"
+    ]
+  }
+}

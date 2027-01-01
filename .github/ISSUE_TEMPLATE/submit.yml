@@ -1,0 +1,18 @@
+name: 投稿 Lua 插件
+description: 粘贴一个 Lua 文件的完整内容，新版也从这里提交。
+title: "[Yuri] Lua 插件投稿"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        投稿内容及源码将公开。请只提交你有权发布的源码，移除个人信息、登录凭据和密钥。
+        顶层返回字面表，声明 api=1、id、name、三段版本 version 和 hooks，每个入口有同名函数。分类和兼容平台可省略。
+        作者绑定当前 GitHub 账号。更新时请提高版本号。审核反馈会显示在此处。
+  - type: textarea
+    id: source
+    attributes:
+      label: Lua
+      description: 粘贴一个 UTF-8 编码的 .lua 文件原文，最多 65,000 字节，无需 Markdown 包裹。
+      render: lua
+    validations:
+      required: true
