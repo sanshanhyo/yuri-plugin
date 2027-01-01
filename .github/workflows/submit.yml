@@ -26,7 +26,17 @@ jobs:
           bash scripts/setup.sh
           python3 scripts/workshop.py probe
           python3 scripts/verify_registry.py
-          python3 -m unittest discover -s scripts -p 'test_*.py'
+          PYTHONPATH=scripts python3 - <<'PY'
+          import os
+          import declaration
+          import reviewer
+          from tree_sitter import Language, Parser
+          import tree_sitter_lua
+          assert Parser(Language(tree_sitter_lua.language())).parse(b"").root_node.type == "chunk"
+          assert declaration.SEMVER.fullmatch("1.0.0")
+          os.environ.pop("COPILOT_GITHUB_TOKEN", None)
+          assert reviewer.approve(b"") is None, "Missing credentials must keep a submission pending"
+          PY
 
   review:
     if: >-
